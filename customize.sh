@@ -1985,10 +1985,14 @@ ___EOF___
         sudo DEBIAN_FRONTEND=noninteractive apt-get -y install cargo build-essential libfontconfig1-dev liblzma-dev > /dev/null 2>&1;
         check_status_install;
         # update rust and cargo to latest stable
-        TOOL_INSTALL="Latest stable rust";
+        TOOL_INSTALL="Rust apt package";
+        TOOL_SOURCE="Debian Repository";
         echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
         sync;
         sudo DEBIAN_FRONTEND=noninteractive apt-get -y install rustup > /dev/null 2>&1; 
+        check_status_install;
+
+        TOOL_INSTALL="Latest stable rust";        
         rustup default stable > /dev/null 2>&1;
         check_status_install;
         fi
@@ -2449,6 +2453,13 @@ install_utils_flatpak() {
 
     # FP_DEVTOOLS_INSTALL
     if [ "$FP_DEVTOOLS_INSTALL" == "Yes" ]; then
+
+        TOOL_INSTALL="ZAP";
+        /usr/bin/logger 'installing Flatpak Devtools' -t 'Customizing Debian';
+        echo -e "\e[35m[*]\t └─ installing $TOOL_INSTALL\e[0m";
+        flatpak --assumeyes install flathub org.zaproxy.ZAP > /dev/null 2>&1;
+        check_fp_install;
+
         TOOL_INSTALL="vscodium";
         /usr/bin/logger 'installing Flatpak Devtools' -t 'Customizing Debian';
         echo -e "\e[35m[*]\t └─ installing $TOOL_INSTALL\e[0m";
@@ -3338,13 +3349,58 @@ enable_sudo_insults() {
     /usr/bin/logger 'enable_sudo_insults() finished' -t 'Customizing Debian';
 }
 
+create_updateme() {
+    echo -e "\e[32m[+] create_updateme()\e[0m";
+    /usr/bin/logger 'create_updateme()' -t 'Customizing Debian';
+
+    TOOL_INSTALL="updateme script";
+    echo -e "\e[35m[*]\t └─ $TOOL_INSTALL\e[0m";
+    touch $HOME/updateme.sh;
+    chmod 755 $HOME/updateme.sh;
+    check_status_install;
+
+    TOOL_INSTALL="Debian apt full-upgrade";
+    echo -e "\e[35m[*]\t └─ $TOOL_INSTALL\e[0m";
+    echo '#!/bin/bash' | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo 'echo -e "\e[35m[*] Sudo password needed"' | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo 'echo -e "$(sudo echo)\e[0m"' | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo '# apt full upgrade' | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo 'echo -e "\e[35m[*] Updating debian packages\e[0m"' | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo "DEBIAN_FRONTEND=noninteractive sudo apt update; sudo apt -y full-upgrade" | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_INSTALL="Flatpak Upgrade";
+    echo -e "\e[35m[*]\t └─ $TOOL_INSTALL\e[0m";
+    echo | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo 'echo -e "\e[35m[*] Updating Flatpak packages\e[0m"' | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo '# flatpak upgrade' | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    echo "flatpak --assumeyes upgrade" | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_INSTALL="rustup";
+    which $TOOL_INSTALL > /dev/null 2>&1;
+    if [ "$?" == 0 ]; then
+        echo -e "\e[35m[*]\t └─ $TOOL_INSTALL\e[0m";
+        echo | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+        echo '# upgrade rust' | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+        echo 'echo -e "\e[35m[*] Updating rust packages\e[0m"' | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+        echo "rustup default stable" | tee -a $HOME/updateme.sh > /dev/null 2>&1;
+    fi
+    check_status_install;
+
+    echo -e "\e[32m[+] create_updateme() finished\e[0m";
+    /usr/bin/logger 'create_updateme() finished' -t 'Customizing Debian';
+}
+
 #################################################################################################################
 ## Main Routine                                                                                                 #
 #################################################################################################################
 main() {
     /usr/bin/logger 'main() routine starting' -t 'Customizing Debian';
 
-    # Show intro message
+# Show intro message
     do_intro;
 
     # Dir where script is running
@@ -3552,6 +3608,7 @@ main() {
         do_icon_cleanup;
         # final cleanup
         cleanup;
+        create_updateme;
         show_errors;
 
         # Show finishing message
