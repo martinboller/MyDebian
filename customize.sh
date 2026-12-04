@@ -2349,6 +2349,12 @@ install_virtualization() {
         echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
         sudo DEBIAN_FRONTEND=noninteractive apt-get -y install qemu-system-s390x > /dev/null 2>&1;
         check_status_install;
+
+        # qemu user-mode emulation
+        TOOL_INSTALL="qemu user-mode emulation";
+        echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+        sudo DEBIAN_FRONTEND=noninteractive apt-get -y install qemu-user qemu-user-binfmt > /dev/null 2>&1;
+        check_status_install;
     fi
     
     TOOL_INSTALL="User rights kvm and libvirt";
