@@ -1785,7 +1785,7 @@ install_hwhacktools() {
         make > /dev/null 2>&1;
         sudo make install > /dev/null 2>&1;
         mkdir ~/.openocd > /dev/null 2>&1;
-        cp $SCRIPT_DIR/files/*.cfg ~/.openocd/ > /dev/null 2>&1;
+        cp $SCRIPT_DIR/files/openocd/*.cfg ~/.openocd/ > /dev/null 2>&1;
         check_install;
         /usr/bin/logger 'Installed openOCD' -t 'Customizing Debian';
     fi
