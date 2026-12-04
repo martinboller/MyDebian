@@ -2770,11 +2770,15 @@ install_ntpsec() {
 configure_sudo() {
     echo -e "\e[35m[*] configure_sudo()\e[0m";
     /usr/bin/logger 'configure_sudo()' -t 'Customizing Debian';
+   
+    echo -e "\e[35m[*] ROOT password needed"    
+    echo -e "\e[35m[*]\t └─ Adding user: $USER to group $SUDOGROUP";
+    echo -e "\e[35m[*]\t └─ You must provide the root password, then logout and rerun script";
+   
+    until su - root -c "/sbin/usermod -aG \"$SUDOGROUP\" \"$USER\""; do
+        echo -e "\e[31m[!] Command failed, retrying...\e[0m"
+    done
     
-    echo -e "\e[35m[*]\t └─ Adding user: $USER to group $SUDOGROUP\e[0m";
-    echo -e "\e[35m[*]\t └─ You must provide the root password, then logout and rerun script\e[0m";
-    echo -e "\e[35m[*]\t └─ $(su - root -c "/sbin/usermod -aG $SUDOGROUP $USER")\e[0m"
-        
     echo -e "\e[32m[+] configure_sudo() finished\n\e[0m";
     /usr/bin/logger 'configure_sudo() finished' -t 'Customizing Debian';
 }
@@ -3414,7 +3418,11 @@ main() {
         # /usr/bin/newgrp $SUDOGROUP;
         # Get sudo password
         echo -e "\e[35m[*] Sudo password needed"
-        echo -e "$(sudo echo)\e[0m"
+        #echo -e "$(sudo echo)\e[0m"
+        until sudo echo; do
+            echo -e "\e[31m[!] Command failed, retrying..."
+            echo -en "\e[35m";
+        done
 
         # Separate window for features.log
         open_featureslog;
