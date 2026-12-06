@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name[en_GB]=CyberChef
+Name=CyberChef
+Comment=Start CyberChef in a Python Web Server on port 8080 from git/RE/CyberChef
+Keywords=Fault-injection;Hacking;Hardware
+Exec=gnome-terminal --window-with-profile=blue --title="CyberChef" --class="CyberChef" --name="CyberChef" --working-directory="git/RE/CyberChef/" -- bash -c "xdg-open http://localhost:8080/CyberChef.html && python3 -m http.server --bind 127.0.0.1 8080 && exec bash"
+Path=git/RE/CyberChef/
+Icon=cyberchef.png
+Terminal=false
+StartupNotify=true
+Categories=X-HardwareHacking;X-NetworkingTools;

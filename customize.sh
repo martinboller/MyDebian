@@ -358,6 +358,57 @@ install_wm_tools() {
     /usr/bin/logger 'install_wm_tools() finished' -t 'Customizing Debian';
 }
 
+install_cyberchef() {
+    echo -e "\e[32m[+] install_cyberchef()\e[0m";
+    /usr/bin/logger 'install_cyberchef()' -t 'Customizing Debian';
+
+    echo -e "\e[35m[*]\t └─ [*] Querying GitHub API for the latest CyberChef release...\e[0m"
+    API_URL="https://api.github.com/repos/gchq/CyberChef/releases/latest"
+    RELEASE_JSON=$(curl -fsSL -H "Accept: application/vnd.github+json" "$API_URL")
+
+    # Extract tag_name (e.g., "v11.6.0" or "CyberChef_v11.6.0") and normalize version
+    TAG_NAME=$(printf '%s\n' "$RELEASE_JSON" | grep -m 1 '"tag_name":' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')
+    CC_VERSION=$(printf '%s\n' "$TAG_NAME" | sed -E 's/^[Cc]yber[Cc]hef[_[:space:]-]*//; s/^v//; s/_build$//')
+
+    # Extract the release .zip asset download URL
+    DOWNLOAD_URL=$(printf '%s\n' "$RELEASE_JSON" | grep -oE 'https://github\.com/gchq/CyberChef/releases/download/[^"]+/CyberChef[^"]*\.zip' | head -n 1)
+
+    if [ -z "$DOWNLOAD_URL" ]; then
+        echo -e "\e[31m[!]\t └─ Failed to find a CyberChef .zip asset in the latest release metadata.\e[0m" >&2
+    fi
+    FILENAME=$(basename "$DOWNLOAD_URL")
+    INSTALL_DIR="${FILENAME%.zip}"
+
+    echo -e "\e[35m[*]\t └─ Latest Tag:\t$TAG_NAME"
+    echo -e "\e[35m[*]\t └─ Version:\t$CC_VERSION"
+    echo -e "\e[35m[*]\t └─ Asset File:\t$FILENAME"
+    echo -e "\e[35m[*]\t └─ Download Link:\t$DOWNLOAD_URL"
+    #echo -e "\e[35m[*]\t └─ Install directory:\t$INSTALL_DIR\e[0m"
+    
+    mkdir -p $RE_DIR/CyberChef;
+    cd $RE_DIR/CyberChef/;
+    TOOL_INSTALL="Downloading $FILENAME";
+    TOOL_SOURCE="Source";
+    echo -e "\e[35m[*]\t └─ $TOOL_INSTALL\e[0m";
+    curl -# -sL -O "$DOWNLOAD_URL"
+    check_status_install;
+        
+    TOOL_INSTALL="Extracting $FILENAME";
+    TOOL_SOURCE="Source";
+    echo -e "\e[35m[*]\t └─ $TOOL_INSTALL\e[0m";
+    unzip "$FILENAME" > /dev/null 2>&1;
+    check_status_install;
+    rm $FILENAME;
+    mv CyberChef_v$CC_VERSION.html CyberChef.html;
+    
+    APP_NAME="cyberchef";
+    create_desktop_file;
+    cd $SCRIPT_DIR;
+
+    echo -e "\e[32m[+] install_cyberchef() finished\e[0m";
+    /usr/bin/logger 'install_cyberchef() finished' -t 'Customizing Debian';
+}
+
 install_ghidra() {
     echo -e "\e[32m[+] install_ghidra()\e[0m";
     /usr/bin/logger 'install_ghidra()' -t 'Customizing Debian';
@@ -2696,6 +2747,22 @@ install_gnome_extensions() {
     /usr/bin/logger 'install_gnome_extensions() finished' -t 'Customizing Debian';
 }
 
+configure_gnome_terminal() {
+    echo -e "\e[32m[+] configure_gnome_terminal()\e[0m";
+    /usr/bin/logger 'configure_gnome_terminal()' -t 'Customizing Debian';
+
+    # gnome-terminal profiles
+    # https://www.baeldung.com/linux/gnome-terminal-profile-export
+    TOOL_INSTALL="GNOME Terminal Profiles"
+    TOOL_SOURCE="GNOME"
+    echo -e "\e[35m[*]\t └─ Compiling $TOOL_INSTALL\e[0m"
+    dconf load /org/gnome/terminal/legacy/profiles:/ < $SCRIPT_DIR/files/allProfiles.dconf
+    check_status_install;
+
+    echo -e "\e[32m[+] configure_gnome_terminal() finished\n\e[0m";
+    /usr/bin/logger 'configure_gnome_terminal() finished' -t 'Customizing Debian';
+}
+
 enable_gnome_extensions_autostart() {
     echo -e "\e[35m[*] enable_gnome_extensions_autostart()\e[0m";
     /usr/bin/logger 'enable_gnome_extensions_autostart()' -t 'Customizing Debian';
@@ -3452,6 +3519,7 @@ main() {
         if [ "$NIX_CONFIGURE" == "Always" ]; then
             configure_nix;
             enable_sudo_insults;
+            configure_gnome_terminal;
         fi
 
         # Good timesync (replacing systemd-timesyncd with ntpsec)
@@ -3581,6 +3649,7 @@ main() {
        # Install Reverse Engineering Tools
         if [ "$REVERSETOOLS_INSTALL" == "Yes" ]; then
             install_reversetools;
+            install_cyberchef;
         fi
 
         # GOLANG
