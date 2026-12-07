@@ -58,7 +58,9 @@ Core utilities for software-level reverse engineering, firmware unpacking, and b
   * **[Binwally](https://github.com/martinboller/binwally)** (Python 3 port utilizing `ppdeep`) for structural binary comparisons and fuzzy hashing across firmware revisions.
   * **[Volatility 3](https://github.com/volatilityfoundation/volatility3)** memory forensics framework.
   * **[Autopsy](https://www.autopsy.com/)** forensics analysis platform running securely inside an automated **[Docker](https://www.docker.com/)** container with **[The Sleuth Kit (TSK)](https://www.sleuthkit.org/)**.
-
+  * **[OWASP ZAP](https://www.zaproxy.org/)** Web App Scanner.
+  * **[CyberChef](https://github.com/gchq/cyberchef)** The Cyber Swiss Army Knife - a web app for encryption, encoding, compression and data analysis.
+  
 ---
 
 ## 📋 Additional Categories & Components
