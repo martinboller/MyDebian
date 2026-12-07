@@ -2055,6 +2055,47 @@ ___EOF___
         TEST_URL="crates.io"; # Cargo repository
         check_connectivity_https;
 
+        # Binwalk prerequisites
+        cd $SCRIPT_DIR;
+
+        API_URL="https://api.github.com/repos/onekey-sec/sasquatch/releases/latest"
+        RELEASE_JSON=$(curl -fsSL -H "Accept: application/vnd.github+json" "$API_URL")
+
+        # Detect Debian/Ubuntu architecture if dpkg is available, otherwise default to amd64
+        ARCH="${ARCH:-$(command -v dpkg >/dev/null 2>&1 && dpkg --print-architecture || echo "amd64")}"
+
+        # Extract tag_name (e.g., "sasquatch-v4.5.1-6") and normalize version
+        TAG_NAME=$(printf '%s\n' "$RELEASE_JSON" | grep -m 1 '"tag_name":' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')
+        SQ_VERSION=$(printf '%s\n' "$TAG_NAME" | sed -E 's/^[Ss]asquatch[-_]?v?//')
+
+        # Extract the matching .deb asset download URL (excluding -dbgsym)
+        DOWNLOAD_URL=$(printf '%s\n' "$RELEASE_JSON" \
+            | grep -oE "https://github\.com/onekey-sec/sasquatch/releases/download/[^\"]+/sasquatch[^\"/]*_${ARCH}\.deb" \
+            | grep -v -- '-dbgsym' \
+            | head -n 1)
+
+        if [ -z "$DOWNLOAD_URL" ]; then
+            echo -e "\e[31m[!]\t └─ Failed to find a sasquatch (${ARCH}) .deb asset in the latest release metadata.\e[0m" >&2
+        fi
+
+        FILENAME=$(basename "$DOWNLOAD_URL")
+        PKG_NAME="${FILENAME%.deb}"
+
+        #echo -e "\e[35m[*]\t └─ Latest Tag:\t$TAG_NAME"
+        echo -e "\e[35m[*]\t └─ Version:\t$SQ_VERSION"
+        echo -e "\e[35m[*]\t └─ Asset File:\t$FILENAME"
+        echo -e "\e[35m[*]\t └─ Download Link:\t$DOWNLOAD_URL"
+        #echo -e "\e[35m[*]\t └─ Package base:\t$PKG_NAME\e[0m"
+
+        TOOL_INSTALL="sasquatch download";
+        TOOL_SOURCE="GitHub";
+        wget $DOWNLOAD_URL;
+        check_status_install;
+
+        TOOL_INSTALL="sasquatch download";
+        sudo DEBIAN_FRONTEND=noninteractive apt-get -y install ./$FILENAME > /dev/null 2>&1;
+        check_status_install;
+
         TOOL_INSTALL="binwalk";
         TOOL_SOURCE="Cargo Repository (crates.io)";
         echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
@@ -2085,6 +2126,73 @@ ___EOF___
 
 }
 
+install_binwalk_prerequisites() {
+    echo -e "\e[35m[*] install_binwalk_prerequisites()\e[0m";
+    /usr/bin/logger 'install_binwalk_prerequisites()' -t 'Customizing Debian';
+
+    # Binwalk prerequisites
+    cd $SCRIPT_DIR;
+    API_URL="https://api.github.com/repos/onekey-sec/sasquatch/releases/latest"
+    RELEASE_JSON=$(curl -fsSL -H "Accept: application/vnd.github+json" "$API_URL")
+
+    # Detect Debian architecture if dpkg is available, otherwise default to amd64
+    ARCH="${ARCH:-$(command -v dpkg >/dev/null 2>&1 && dpkg --print-architecture || echo "amd64")}"
+
+    # Extract tag_name (e.g., "sasquatch-v4.5.1-6") and normalize version
+    TAG_NAME=$(printf '%s\n' "$RELEASE_JSON" | grep -m 1 '"tag_name":' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')
+    SQ_VERSION=$(printf '%s\n' "$TAG_NAME" | sed -E 's/^[Ss]asquatch[-_]?v?//')
+
+    # Extract the matching .deb asset download URL (excluding -dbgsym)
+    DOWNLOAD_URL=$(printf '%s\n' "$RELEASE_JSON" \
+        | grep -oE "https://github\.com/onekey-sec/sasquatch/releases/download/[^\"]+/sasquatch[^\"/]*_${ARCH}\.deb" \
+        | grep -v -- '-dbgsym' \
+        | head -n 1)
+
+    if [ -z "$DOWNLOAD_URL" ]; then
+        echo -e "\e[31m[!]\t └─ Failed to find a sasquatch (${ARCH}) .deb asset in the latest release metadata.\e[0m" >&2
+    fi
+
+    FILENAME=$(basename "$DOWNLOAD_URL")
+    PKG_NAME="${FILENAME%.deb}"
+
+    #echo -e "\e[35m[*]\t └─ Latest Tag:\t$TAG_NAME"
+    echo -e "\e[35m[*]\t └─ Version:\t$SQ_VERSION"
+    #echo -e "\e[35m[*]\t └─ Asset File:\t$FILENAME"
+    #echo -e "\e[35m[*]\t └─ Download Link:\t$DOWNLOAD_URL"
+    #echo -e "\e[35m[*]\t └─ Package base:\t$PKG_NAME\e[0m"
+
+    TOOL_INSTALL="sasquatch download";
+    TOOL_SOURCE="GitHub";
+    echo -e "\e[35m[*]\t └─ cloning $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    wget $DOWNLOAD_URL > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_INSTALL="$FILENAME";
+    TOOL_SOURCE=".deb package";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install ./$FILENAME > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_INSTALL="jefferson";
+    TOOL_SOURCE="PIP Repository";
+    source ~/.venv/bin/activate
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    pip install jefferson > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_INSTALL="vmlinux-to-elf";
+    TOOL_SOURCE="GitHub";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    pip install git+https://github.com/marin-m/vmlinux-to-elf > /dev/null 2>&1;
+    check_status_install;
+
+    deactivate;
+
+    echo -e "\e[35m[*] install_binwalk_prerequisites() finished\e[0m";
+    /usr/bin/logger 'install_binwalk_prerequisites() finished' -t 'Customizing Debian';    
+}
+
+
 install_reversetools() {
     echo -e "\e[35m[*] install_reversetools()\e[0m";
     /usr/bin/logger 'install_reversetools()' -t 'Customizing Debian';
@@ -2101,6 +2209,7 @@ install_reversetools() {
     TOOL_ELF="binwalk";
     check_already_installed;
     if [ $TOOL_INSTALLED == False ]; then
+        install_binwalk_prerequisites;
         TOOL_INSTALL="binwalk";
         TOOL_SOURCE="git";
         cd "$RE_DIR";
