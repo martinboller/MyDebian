@@ -2173,6 +2173,12 @@ install_binwalk_prerequisites() {
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install ./$FILENAME > /dev/null 2>&1;
     check_status_install;
 
+    TOOL_INSTALL="$FILENAME";
+    TOOL_SOURCE="Debian Repository";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install 7zip-standalone > /dev/null 2>&1;
+    check_status_install;
+
     TOOL_INSTALL="jefferson";
     TOOL_SOURCE="PIP Repository";
     source ~/.venv/bin/activate
