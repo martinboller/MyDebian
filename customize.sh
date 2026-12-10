@@ -1231,6 +1231,18 @@ install_devtools() {
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install git devscripts build-essential dirmngr --install-recommends > /dev/null 2>&1;
     check_status_install;
 
+    TOOL_INSTALL="clang";
+    TOOL_SOURCE="Debian Repository";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install clang > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_INSTALL="gcc";
+    TOOL_SOURCE="Debian Repository";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install gcc > /dev/null 2>&1;
+    check_status_install;
+
     # Some additional helpful tools
     TOOL_INSTALL="Additional Development Tools"
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
@@ -1250,6 +1262,8 @@ install_devtools() {
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install --install-recommends cmake > /dev/null 2>&1;
     check_status_install;
+
+
 
     # cmake and QT development tools
     TOOL_INSTALL="QT Development Tools";
@@ -2173,11 +2187,55 @@ install_binwalk_prerequisites() {
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install ./$FILENAME > /dev/null 2>&1;
     check_status_install;
 
-    TOOL_INSTALL="$FILENAME";
+    TOOL_INSTALL="7zip-standalone";
     TOOL_SOURCE="Debian Repository";
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install 7zip-standalone > /dev/null 2>&1;
     check_status_install;
+
+    TOOL_INSTALL="libraries for Binwalk";
+    TOOL_SOURCE="Debian Repository";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install \
+    zlib1g zlib1g-dev liblz4-1 libsrecord-dev liblzma-dev liblzo2-dev libucl-dev \
+    liblz4-dev libbz2-dev libssl-dev pkg-config;
+    check_status_install;    
+
+    TOOL_INSTALL="srecord";
+    TOOL_SOURCE="Debian Repository";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install srecord > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_INSTALL="clang";
+    TOOL_SOURCE="Debian Repository";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install clang > /dev/null 2>&1;
+    check_status_install;
+
+    cd $RE_DIR;
+    TOOL_INSTALL="dumpifs";
+    TOOL_SOURCE="Source";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
+    git clone https://github.com/askac/dumpifs.git ${RE_DIR}/dumpifs > /dev/null 2>&1; 
+    rm ${RE_DIR}/dumpifs/dumpifs;
+    make -C ${RE_DIR}/dumpifs dumpifs > /dev/null 2>&1; 
+    sudo mv ${RE_DIR}/dumpifs/dumpifs /usr/local/bin/;
+    check_status_install;
+  
+    TOOL_INSTALL="lzfse";
+    TOOL_SOURCE="Source";
+    git clone https://github.com/lzfse/lzfse.git ${RE_DIR}/lzfse > /dev/null 2>&1; 
+    sudo make -C ${RE_DIR}/lzfse install > /dev/null 2>&1; 
+    check_status_install;
+  
+    TOOL_INSTALL="dmg2img";
+    TOOL_SOURCE="Source";
+    git clone https://github.com/Lekensteyn/dmg2img.git ${RE_DIR}/dmg2img > /dev/null 2>&1; 
+    make -C ${RE_DIR}/dmg2img dmg2img vfdecrypt HAVE_LZFSE=1 > /dev/null 2>&1; 
+    sudo make -C ${RE_DIR}/dmg2img install > /dev/null 2>&1; 
+    check_status_install;
+    cd $SCRIPT_DIR;
 
     TOOL_INSTALL="jefferson";
     TOOL_SOURCE="PIP Repository";
@@ -2191,7 +2249,6 @@ install_binwalk_prerequisites() {
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
     pip install git+https://github.com/marin-m/vmlinux-to-elf > /dev/null 2>&1;
     check_status_install;
-
     deactivate;
 
     echo -e "\e[35m[*] install_binwalk_prerequisites() finished\e[0m";
