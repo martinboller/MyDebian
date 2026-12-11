@@ -2198,7 +2198,7 @@ install_binwalk_prerequisites() {
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL from $TOOL_SOURCE\e[0m";
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install \
     zlib1g zlib1g-dev liblz4-1 libsrecord-dev liblzma-dev liblzo2-dev libucl-dev \
-    liblz4-dev libbz2-dev libssl-dev pkg-config;
+    liblz4-dev libbz2-dev libssl-dev pkg-config > /dev/null 2>&1;
     check_status_install;    
 
     TOOL_INSTALL="srecord";
