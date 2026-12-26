@@ -379,10 +379,10 @@ install_cyberchef() {
     FILENAME=$(basename "$DOWNLOAD_URL")
     INSTALL_DIR="${FILENAME%.zip}"
 
-    echo -e "\e[35m[*]\t └─ Latest Tag:\t$TAG_NAME"
-    echo -e "\e[35m[*]\t └─ Version:\t$CC_VERSION"
+    #echo -e "\e[35m[*]\t └─ Latest Tag:\t$TAG_NAME"
+    #echo -e "\e[35m[*]\t └─ Version:\t$CC_VERSION"
     echo -e "\e[35m[*]\t └─ Asset File:\t$FILENAME"
-    echo -e "\e[35m[*]\t └─ Download Link:\t$DOWNLOAD_URL"
+    #echo -e "\e[35m[*]\t └─ Download Link:\t$DOWNLOAD_URL"
     #echo -e "\e[35m[*]\t └─ Install directory:\t$INSTALL_DIR\e[0m"
     
     mkdir -p $RE_DIR/CyberChef;
@@ -430,10 +430,10 @@ install_ghidra() {
     DOWNLOAD_URL=$(echo "$RELEASE_JSON" | grep -o 'https://[^"]*_PUBLIC_[^"]*\.zip' | head -n 1)
     FILENAME=$(basename "$DOWNLOAD_URL")
     GHIDRA_SOURCE_DIR=$(echo "$FILENAME" | sed -E 's/_[0-9]{8}\.zip$//')
-    echo -e "\e[35m[*]\t └─ Latest Tag:\t$TAG_NAME"
+    #echo -e "\e[35m[*]\t └─ Latest Tag:\t$TAG_NAME"
     echo -e "\e[35m[*]\t └─ Asset File:\t$FILENAME"
     #echo -e "\e[35m[*]\t └─ Download Link:\t$DOWNLOAD_URL"
-    echo -e "\e[35m[*]\t └─ Install from directory:\t$GHIDRA_SOURCE_DIR\e[0m"
+    #echo -e "\e[35m[*]\t └─ Install from directory:\t$GHIDRA_SOURCE_DIR\e[0m"
     export GHIDRA_INSTALL_DIR="/opt/ghidra"
     
     cd "$RE_DIR";
@@ -442,7 +442,7 @@ install_ghidra() {
     echo -e "\e[35m[*]\t └─ $TOOL_INSTALL\e[0m";
     curl -# -sL -O "$DOWNLOAD_URL"
     check_status_install;
-        
+    
     TOOL_INSTALL="Extracting $FILENAME";
     TOOL_SOURCE="Source";
     echo -e "\e[35m[*]\t └─ $TOOL_INSTALL\e[0m";
@@ -1498,6 +1498,184 @@ install_jupyterlab() {
     /usr/bin/logger 'install_jupyterlab() finished' -t 'Customizing Debian';
 }
 
+install_firmware_analysis_toolkit() {
+    echo -e "\e[35m[*] install_firmware_analysis_toolkit()\e[0m";
+    /usr/bin/logger 'install_firmware_analysis_toolkit()' -t 'Customizing Debian';
+
+    # Depending on firmadyne
+    #export FAT_MANAGED_LINUX_VM_BUNDLE_DIR=$RE_DIR/firmware_analysis_toolkit;
+
+    # Check that debian.org is reachable
+    TEST_URL="debian.org";
+    check_connectivity_https;
+    # Check that GitHub is reachable
+    TEST_URL="github.com";
+    check_connectivity_https;
+
+    cd $RE_DIR;
+    TOOL_SOURCE="Debian Repository";
+    TOOL_INSTALL="firmware_analysis_toolkit Prerequisite Packages";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install pkg-config zlib1g-dev liblzma-dev liblzo2-dev liblz4-dev libzstd-dev \
+        e2fsprogs p7zip-full squashfs-tools lzop erofs-utils lziprecover lz4 partclone android-sdk-libsparse-utils unar > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_SOURCE="GitHub";
+    TOOL_INSTALL="firmware_analysis_toolkit Repo";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    git clone --branch v2.1.0 --depth 1 https://github.com/attify/firmware-analysis-toolkit.git > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_SOURCE="PIP Repository";
+    TOOL_INSTALL="firmware_analysis_toolkit Prerequisite PIP packages";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    echo 'PATH="/sbin:$PATH"' >> ~/.profile
+
+    #VENV_NAME="$RE_DIR/firmware-analysis-toolkit";
+    #configure_venv;
+    source ~/.venv/bin/activate;
+
+    pip install unblob > /dev/null 2>&1;
+    pip install jefferson > /dev/null 2>&1;
+    pip install ubi-reader > /dev/null 2>&1;
+    check_status_install;
+
+    # #cd ./firmware-analysis-toolkit;
+    # TOOL_SOURCE="Cargo";
+    # TOOL_INSTALL="firmware_analysis_toolkit cargo install release";
+    # echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    # cargo install firmware-analysis-toolkit > /dev/null 2>&1; #Try with --locked, but were missing some packages
+    # check_status_install;
+    # TOOL_SOURCE="Cargo";
+    # TOOL_INSTALL="firmware_analysis_toolkit data install";
+    # echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    # fat data install --release  > /dev/null 2>&1;
+    # check_status_install;
+
+    #KERNELS_DIR=$(find ~/.local/share/fat -maxdepth 4 \( -name "*vmlinux*" -o -name "*zImage*" -o -name "*kernel*" \))
+    #export FAT_SYSTEM_KERNEL_DIR=$KERNELS_DIR;
+    #echo "export FAT_SYSTEM_KERNEL_DIR=$KERNELS_DIR" >> ~/.bashrc
+
+    # On Debian 13, qemu-system-mips is big-endian MIPS while FAT looks for mipseb file, so we cheat with ln.
+    sudo ln -sf /usr/bin/qemu-system-mips /usr/local/bin/qemu-system-mipseb
+
+    cargo binstall firmware-analysis-toolkit
+    cargo install --locked firmware-analysis-toolkit
+    fat data install --release
+    fat doctor
+    #cd firmware-analysis-toolkit;
+    #scripts/install.sh --native --install-system-deps
+
+    # TOOL_SOURCE="Cargo";
+    # TOOL_INSTALL="firmware_analysis_toolkit cargo build release";
+    # echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    # cd firmware-analysis-toolkit;
+    # cargo build --release > /dev/null 2>&1;
+    # check_status_install;
+
+    # TOOL_SOURCE="Cargo";
+    # TOOL_INSTALL="firmware_analysis_toolkit cargo fat_cli";
+    # echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    # cargo install --path crates/fat_cli > /dev/null 2>&1;
+    # check_status_install;
+
+    # TOOL_SOURCE="Python";
+    # TOOL_INSTALL="firmware_analysis_toolkit runtime";
+    # echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    # python3 scripts/build-runtime-data-bundle.py --output ./dist/fat-data.zip > /dev/null 2>&1;
+    # check_status_install;
+
+    # TOOL_SOURCE="Firmware Analysis Toolkit";
+    # TOOL_INSTALL="firmware_analysis_toolkit data install";
+    # echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    # fat data install --archive ./dist/fat-data.zip > /dev/null 2>&1;
+    # check_status_install;
+    
+    # TOOL_SOURCE="Firmware Analysis Toolkit";
+    # TOOL_INSTALL="firmware_analysis_toolkit fat doctor";
+    # echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    # fat doctor | tee -a $RE_DIR/firmware-analysis-toolkit/fat-doctor.txt > /dev/null 2>&1;
+    # check_status_install;
+
+    #  fat new -> fat extract -> fat analyze -> fat preflight -> fat emulate
+
+    echo -e "\e[35m[*] install_firmware_analysis_toolkit() finished\e[0m";
+    /usr/bin/logger 'install_firmware_analysis_toolkit() finished' -t 'Customizing Debian';
+}
+
+install_firmadyne() {
+    echo -e "\e[35m[*] install_firmadyne()\e[0m";
+    /usr/bin/logger 'install_firmadyne()' -t 'Customizing Debian';
+
+    # Check that debian.org is reachable
+    TEST_URL="debian.org";
+    check_connectivity_https;
+    # Check that GitHub is reachable
+    TEST_URL="github.com";
+    check_connectivity_https;
+
+    cd $RE_DIR;
+    TOOL_SOURCE="Debian Repository";
+    TOOL_INSTALL="Firmadyne Prerequisite Packages";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install busybox-static fakeroot dmsetup kpartx netcat-openbsd nmap python3-psycopg2 \
+        snmp uml-utilities util-linux vlan > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_SOURCE="GitHub";
+    TOOL_INSTALL="Firmadyne source";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    git clone --recursive https://github.com/firmadyne/firmadyne.git > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_SOURCE="Debian Repository";
+    TOOL_INSTALL="Firmadyne Postgresql";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install postgresql > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_SOURCE="Postgresql";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    sudo systemctl enable postgresql.service > /dev/null 2>&1;
+    sudo systemctl restart postgresql.service > /dev/null 2>&1;
+    check_status_install;
+    sleep 2;
+    
+    TOOL_INSTALL="Firmadyne database user";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    sudo -u postgres bash -c "psql -c \"CREATE USER firmadyne WITH PASSWORD 'firmadyne';\"" > /dev/null 2>&1;
+    check_status_install;
+    
+    TOOL_INSTALL="Firmadyne database firmware";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    sudo -u postgres bash -c "createdb -O firmadyne firmware" > /dev/null 2>&1;
+    check_status_install;
+    
+    TOOL_INSTALL="Firmadyne database schema";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    sudo -u postgres psql -d firmware < "$RE_DIR/firmadyne/database/schema" > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_SOURCE="Firmadyne";
+    TOOL_INSTALL="Pre-built binaries";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    cd $RE_DIR/firmadyne;
+    ./download.sh > /dev/null 2>&1;
+    check_status_install;
+
+    TOOL_SOURCE="Firmadyne";
+    TOOL_INSTALL="FIRMWARE_DIR";
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    cd $RE_DIR/firmadyne;
+    sed -i s%#FIRMWARE_DIR=/home/vagrant/firmadyne/%FIRMWARE_DIR=$RE_DIR% ./firmadyne.config
+    check_status_install;
+
+    cd $SCRIPT_DIR;
+
+    echo -e "\e[35m[*] install_firmadyne() finished\e[0m";
+    /usr/bin/logger 'install_firmadyne() finished' -t 'Customizing Debian';
+}
+
 install_sigrok_tools() {
     echo -e "\e[35m[*] install_sigrok_tools()\e[0m";
     /usr/bin/logger 'install_sigrok_tools()' -t 'Customizing Debian';
@@ -1606,12 +1784,15 @@ install_sigrok_tools() {
         cd "$SOURCE_DIR/sigrok/";
 
         TOOL_INSTALL="libsigrok"
-        git clone https://github.com/martinboller/libsigrok > /dev/null 2>&1;
+        #git clone https://github.com/martinboller/libsigrok > /dev/null 2>&1;
+        git clone --recurse-submodules https://github.com/sipeed/SLogic.git SLogic
         check_status_install;
         #git clone -b slogic-dev https://github.com/sipeed/libsigrok > /dev/null 2>&1;
         #git clone git://sigrok.org/libsigrok > /dev/null 2>&1;
+        git clone --recurse-submodules https://github.com/sipeed/SLogic.git SLogic
         
-        cd libsigrok > /dev/null 2>&1;
+        #cd libsigrok > /dev/null 2>&1;
+        cd ./SLogic/sources/libsigrok;
         TOOL_INSTALL="libsigrok autogen"
         echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
         ./autogen.sh > /dev/null 2>&1;
@@ -2009,8 +2190,8 @@ install_hwhacktools() {
 }
 
 install_cargo_binwalk(){
-    echo -e "\e[35m[*] install_reversetools()\e[0m";
-    /usr/bin/logger 'install_reversetools()' -t 'Customizing Debian';
+    echo -e "\e[35m[*] install_cargo_binwalk())\e[0m";
+    /usr/bin/logger 'install_cargo_binwalk()' -t 'Customizing Debian';
     
     # Check that debian.org is reachable
     TEST_URL="debian.org";
@@ -2096,9 +2277,9 @@ ___EOF___
         PKG_NAME="${FILENAME%.deb}"
 
         #echo -e "\e[35m[*]\t └─ Latest Tag:\t$TAG_NAME"
-        echo -e "\e[35m[*]\t └─ Version:\t$SQ_VERSION"
+        #echo -e "\e[35m[*]\t └─ Version:\t$SQ_VERSION"
         echo -e "\e[35m[*]\t └─ Asset File:\t$FILENAME"
-        echo -e "\e[35m[*]\t └─ Download Link:\t$DOWNLOAD_URL"
+        #echo -e "\e[35m[*]\t └─ Download Link:\t$DOWNLOAD_URL"
         #echo -e "\e[35m[*]\t └─ Package base:\t$PKG_NAME\e[0m"
 
         TOOL_INSTALL="sasquatch download";
@@ -2280,90 +2461,69 @@ install_reversetools() {
         git clone https://github.com/ReFirmLabs/binwalk > /dev/null 2>&1;
         check_status_install;
 
-    TOOL_ELF="cargo";
-    check_already_installed;
-    if [ $TOOL_INSTALLED == False ]; then
-        # Binwalk 3.x
-        TOOL_INSTALL="cargo";
-        echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
-        #git clone https://github.com/ReFirmLabs/binwalk.git
-        # binwalk require cargo and some other packages which may not be installed depending on config
-        PATH="$HOME/.cargo/bin:$PATH";
-        echo -e "\e[35m[*]\t └─ Checking cargo path\e[0m";
-        export CARGO_PATH=$(grep '.cargo/bin' ~/.profile)
+        TOOL_ELF="cargo";
+        check_already_installed;
+        if [ $TOOL_INSTALLED == False ]; then
+            # Binwalk 3.x
+            TOOL_INSTALL="cargo";
+            echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+            #git clone https://github.com/ReFirmLabs/binwalk.git
+            # binwalk require cargo and some other packages which may not be installed depending on config
+            PATH="$HOME/.cargo/bin:$PATH";
+            echo -e "\e[35m[*]\t └─ Checking cargo path\e[0m";
+            export CARGO_PATH=$(grep '.cargo/bin' ~/.profile)
 
-        TOOL_INSTALL="cargo path";
-        if [ -n "$CARGO_PATH" ]; then
-            echo -e "\e[35m[*]\t └─ Cargo path already configured\e[0m";
-            check_status_install;
-        else
-            echo -e "\e[35m[*]\t └─ Adding cargo path to $HOME/.profile\e[0m";
-            cat << ___EOF___ >> ~/.profile
+            TOOL_INSTALL="cargo path";
+            if [ -n "$CARGO_PATH" ]; then
+                echo -e "\e[35m[*]\t └─ Cargo path already configured\e[0m";
+                check_status_install;
+            else
+                echo -e "\e[35m[*]\t └─ Adding cargo path to $HOME/.profile\e[0m";
+                cat << ___EOF___ >> ~/.profile
 # set PATH so it includes user's private .cargo/bin if it exists
 if [ -d "\$HOME/.cargo/bin" ] ; then
     PATH="\$HOME/.cargo/bin:\$PATH"
 fi
 ___EOF___
 
-        sudo DEBIAN_FRONTEND=noninteractive apt-get -y install cargo build-essential libfontconfig1-dev liblzma-dev > /dev/null 2>&1;
-        check_status_install;
-        # update rust and cargo to latest stable
-        TOOL_INSTALL="Latest stable rust";
-        echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
-        sync;
-        sudo DEBIAN_FRONTEND=noninteractive apt-get -y install rustup > /dev/null 2>&1; 
-        rustup default stable > /dev/null 2>&1;
-        check_status_install;
-        fi
-    fi
-
-    TOOL_ELF="binwalk";
-    check_already_installed;
-    if [ $TOOL_INSTALLED == False ]; then
-        TEST_URL="crates.io"; # Cargo repository
-        check_connectivity_https;
-
-        TOOL_INSTALL="binwalk";
-        TOOL_SOURCE="Cargo Repository (crates.io)";
-        echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
-        cargo install --git https://github.com/ReFirmLabs/binwalk binwalk --locked > /dev/null 2>&1;
-        check_install;
-
-        TOOL_INSTALL="binwalk path";
-        if [ -n "$BINWALK_PATH" ]; then
-            echo -e "\e[35m[*]\t └─ Binwalk path already configured\e[0m";
+            sudo DEBIAN_FRONTEND=noninteractive apt-get -y install cargo build-essential libfontconfig1-dev liblzma-dev > /dev/null 2>&1;
             check_status_install;
-        else
-            echo -e "\e[35m[*]\t └─ Adding Binwalk path to $HOME/.profile\e[0m";
-            cat << ___EOF___ >> ~/.profile
-# set PATH so it includes user's .cargo/bin/binwalk if it exists
+            # update rust and cargo to latest stable
+            TOOL_INSTALL="Latest stable rust";
+            echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+            sync;
+            sudo DEBIAN_FRONTEND=noninteractive apt-get -y install rustup > /dev/null 2>&1; 
+            rustup default stable > /dev/null 2>&1;
+            check_status_install;
+            fi
+        fi
+
+        TOOL_ELF="binwalk";
+        check_already_installed;
+        if [ $TOOL_INSTALLED == False ]; then
+            TEST_URL="crates.io"; # Cargo repository
+            check_connectivity_https;
+
+            TOOL_INSTALL="binwalk";
+            TOOL_SOURCE="Cargo Repository (crates.io)";
+            echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+            cargo install --git https://github.com/ReFirmLabs/binwalk binwalk --locked > /dev/null 2>&1;
+            check_install;
+
+            TOOL_INSTALL="binwalk path";
+            if [ -n "$BINWALK_PATH" ]; then
+                echo -e "\e[35m[*]\t └─ Binwalk path already configured\e[0m";
+                check_status_install;
+            else
+                echo -e "\e[35m[*]\t └─ Adding Binwalk path to $HOME/.profile\e[0m";
+                cat << ___EOF___ >> ~/.profile
+    # set PATH so it includes user's .cargo/bin/binwalk if it exists
 if [ -f "\$HOME/.cargo/bin/binwalk" ] ; then
     BINWALK_PATH="\$HOME/.cargo/bin/binwalk"
 fi
 ___EOF___
+            fi
         fi
-    fi
-
-        # TOOL_INSTALL="binwalk";
-        # TOOL_SOURCE="docker container";
-        # echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL $TOOL_SOURCE\e[0m";
-        # cd $RE_DIR/binwalk;
-        # sudo ./build_docker.sh > /dev/null 2>&1;
-        # check_status_install;
-        # BINWALK_INSTALLED=$(sg docker 'docker image ls' | grep binwalk | awk '{print $1}')
-
-        # TOOL_INSTALL="binwalk commandline";
-        # TOOL_SOURCE="script";
-        # echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL using $BINWALK_INSTALL\e[0m";
-        # sudo mkdir /opt/binwalk/;
-        # echo '#!/usr/bin/env bash' | sudo tee -a /opt/binwalk/binwalk > /dev/null 2>&1;
-        # echo 'docker run -t -v "$PWD":/analysis binwalkv3' | sudo tee -a /opt/binwalk/binwalk > /dev/null 2>&1;
-        # sudo chmod 755 /opt/binwalk/binwalk;
-        # sudo ln -sf /opt/binwalk/binwalk /usr/local/bin/binwalk;
-        # # Alias works well, however I want everything to be found by which
-        # #echo "alias binwalk='docker run -t -v "$PWD":/analysis binwalkv3'" | tee -a ~/.bash_aliases > /dev/null 2>&1;
-        # check_status_install;
-
         TOOL_INSTALL="binwalk Firmwares Directory";
         TOOL_SOURCE="Filesystem";
         mkdir -p ~/Documents/Firmwares;
@@ -2478,6 +2638,15 @@ ___EOF___
         create_desktop_file;
     fi
 
+    TOOL_INSTALL="xortool";
+    TOOL_SOURCE="PIP Repository";
+    # xortools from PYPI
+    echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+    source ~/.venv/bin/activate;
+    pip install xortool > /dev/null 2>&1;
+    check_status_install;
+    deactivate;
+
     cd "$SCRIPT_DIR";
 
     echo -e "\e[32m[+] install_reversetools() finished\n\e[0m";
@@ -2547,6 +2716,20 @@ install_virtualization() {
         TOOL_INSTALL="qemu emulator for 32-bit and 64-bit Arm CPUs";
         echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
         sudo DEBIAN_FRONTEND=noninteractive apt-get -y install qemu-system-arm > /dev/null 2>&1;
+        check_status_install;
+
+        # MISC
+        TOOL_SOURCE="Debian Repository";
+        TOOL_INSTALL="qemu emulator for MISP CPUs";
+        echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+        sudo DEBIAN_FRONTEND=noninteractive apt-get -y install qemu-system-misc > /dev/null 2>&1;
+        check_status_install;
+
+        # MIPS
+        TOOL_SOURCE="Debian Repository";
+        TOOL_INSTALL="qemu emulator for MISP CPUs";
+        echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
+        sudo DEBIAN_FRONTEND=noninteractive apt-get -y install qemu-system-mips > /dev/null 2>&1;
         check_status_install;
 
         # PPC
@@ -3822,6 +4005,19 @@ main() {
         if [ "$REVERSETOOLS_INSTALL" == "Yes" ]; then
             install_reversetools;
             install_cyberchef;
+        fi
+
+       # Install dynamic analysis Tools
+       # firmadyne
+        if [ "$FIRMADYNE_INSTALL" == "Yes" ]; then
+            install_firmadyne;
+        fi
+        
+        # Install dynamic analysis Tools
+        # firmware analysis toolkit
+        if [ "$FIRMWARE_ANALYSIS_TOOLKIT_INSTALL" == "Yes" ]; then
+            echo "FAT Not needed";
+            #install_firmware_analysis_toolkit;
         fi
 
         # GOLANG

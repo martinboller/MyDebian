@@ -38,6 +38,10 @@ CONFIG_GROUPS = [
         ("Install Autopsy with Sleuthkit", "AUTOPSY_INSTALL"),
         ("Python Webserver On-Demand", "PYTHON_WEBSERVER_INSTALL"),
     ]),
+    ("Firmware Emulation", [
+        ("Firmware Analysis Toolkit (FAT)", "FAT_INSTALL"),
+        ("Firmadyne Firmware Emulation Toolkit)", "FIRMADYNE_INSTALL"),
+    ]),
     ("Development", [
         ("Install Development Tools from Debian Packages", "DEVTOOLS_INSTALL"),
         ("Install Cross Compilers", "CROSS_COMPILERS_INSTALL"),
@@ -72,6 +76,7 @@ DEPENDENCIES = {
     "PULSEVIEW_INSTALL": ["BACKPORTS_INSTALL", "DEVTOOLS_INSTALL"],
     "HASHCAT_INSTALL": ["DEVTOOLS_INSTALL"],
     "REVERSETOOLS_INSTALL": ["DEVTOOLS_INSTALL", "GHIDRA_INSTALL", "DOCKER_INSTALL"],
+    "FAT_INSTALL": ["VIRT_INSTALL", "DOCKER_INSTALL", "QEMU_EMULATORS", "PYTHON_INSTALL", "GHIDRA_INSTALL", "DEVTOOLS_INSTALL", "REVERSETOOLS_INSTALL", "FIRMADYNE_INSTALL"],
     "NETTOOLS_INSTALL": ["DEVTOOLS_INSTALL"],
     "USERTOOLS_INSTALL":["PYTHON_INSTALL", "YTDLP_INSTALL"],
     "FORTOOLS_INSTALL": ["PYTHON_INSTALL", "ADDITIONALTOOLS_INSTALL"],
@@ -272,6 +277,7 @@ def main():
         print("  [H] Hardware hacking Preset\t[P] Productivity Preset ")
         print("  [M] Toggle MS Integration\t[N] Networking Preset")
         print(f"  [T] Set GRUB Timeout [{grub_timeout}s]\t[R] Reverse Engineering Preset")
+        print("  [F] Firmware Emulation")
         print("  [Q] Quit Without Saving\t[S] Save Changes")
         
         choice = input("\nSelect an option to toggle (or A/G/H/P/M/N/T/R/Q/S): ").strip().lower()
@@ -294,6 +300,14 @@ def main():
             ]
             hacker_extra_vars = {"FP_ELECTRONICSTOOLS_INSTALL", "FP_3DTOOLS_INSTALL", "GHIDRA_INSTALL"}
             apply_preset(lines, hacker_groups, explicit_vars=hacker_extra_vars, preset_name="Hacking")
+        elif choice == 'f':
+            fw_groups = [
+                "Firmware Emulation",
+                "GNOME Desktop",
+            ]
+            fw_extra_vars = {"Gnome Desktop"}
+            apply_preset(lines, fw_groups, explicit_vars=fw_extra_vars, preset_name="Firmware Emulation")
+
         elif choice == 'r':
             re_groups = [
                 "GNOME Desktop",
