@@ -1401,18 +1401,18 @@ install_linux_headers() {
     check_status_install;
 
     # These are to make sure the right headers are installed - should be taken care of with the metapackage, but...
-    TOOL_INSTALL="linux-headers-$KERNEL_RELEASE"
-    TOOL_SOURCE="Debian Repository";
-    echo -e "\e[35m[*]\t └─ Installing Kernel Headers for running $KERNEL_RELEASE\e[0m";
-    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install linux-headers-$KERNEL_RELEASE > /dev/null 2>&1;
-    check_status_install;
+    # TOOL_INSTALL="linux-headers-$KERNEL_RELEASE"
+    # TOOL_SOURCE="Debian Repository";
+    # echo -e "\e[35m[*]\t └─ Installing Kernel Headers for running $KERNEL_RELEASE\e[0m";
+    # sudo DEBIAN_FRONTEND=noninteractive apt-get -y install linux-headers-$KERNEL_RELEASE > /dev/null 2>&1;
+    # check_status_install;
 
-    if [ $NEXT_KERNEL_RELEASE ]; then
-        TOOL_INSTALL="linux-headers-$NEXT_KERNEL_RELEASE"
-        echo -e "\e[35m[*]\t └─ Installing Kernel Headers for $NEXT_KERNEL_RELEASE\e[0m";
-        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y linux-headers-$(ls -1 /lib/modules | sort -V | tail -n 1) > /dev/null 2>&1;
-        check_status_install;
-    fi    
+    # if [ $NEXT_KERNEL_RELEASE ]; then
+    #     TOOL_INSTALL="linux-headers-$NEXT_KERNEL_RELEASE"
+    #     echo -e "\e[35m[*]\t └─ Installing Kernel Headers for $NEXT_KERNEL_RELEASE\e[0m";
+    #     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y linux-headers-$(ls -1 /lib/modules | sort -V | tail -n 1) > /dev/null 2>&1;
+    #     check_status_install;
+    # fi    
 }
 
 install_nvidia() {
@@ -1772,12 +1772,9 @@ install_sigrok_tools() {
         sudo make -B install > /dev/null 2>&1;
         check_status_install;
         
-        /usr/bin/logger "$TOOL_INSTALL successfully installed" -t 'Customizing Debian';
-        # Reset sudo timeout counter
-        sudo echo > /dev/null 2>&1;
         sudo ldconfig;
-        # Install fork of libsigrok with support for SiPEED SLogic 8 and 16
         
+        # Install fork of libsigrok with support for SiPEED SLogic 8, 16, and 32
         TOOL_INSTALL="libsigrok"
         echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
         /usr/bin/logger 'installing libsigrok' -t 'Customizing Debian';
@@ -1785,14 +1782,13 @@ install_sigrok_tools() {
 
         TOOL_INSTALL="libsigrok"
         #git clone https://github.com/martinboller/libsigrok > /dev/null 2>&1;
-        git clone --recurse-submodules https://github.com/sipeed/SLogic.git SLogic
-        check_status_install;
+        git clone --recurse-submodules https://github.com/sipeed/SLogic.git SLogic > /dev/null 2>&1;
+        #check_status_install;
         #git clone -b slogic-dev https://github.com/sipeed/libsigrok > /dev/null 2>&1;
         #git clone git://sigrok.org/libsigrok > /dev/null 2>&1;
-        git clone --recurse-submodules https://github.com/sipeed/SLogic.git SLogic
         
         #cd libsigrok > /dev/null 2>&1;
-        cd ./SLogic/sources/libsigrok;
+        cd "$SOURCE_DIR/sigrok/SLogic/sources/libsigrok/";
         TOOL_INSTALL="libsigrok autogen"
         echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";
         ./autogen.sh > /dev/null 2>&1;
