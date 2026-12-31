@@ -37,6 +37,7 @@ CONFIG_GROUPS = [
         ("Install Volatility", "VOLATILITY_INSTALL"),
         ("Install Autopsy with Sleuthkit", "AUTOPSY_INSTALL"),
         ("Python Webserver On-Demand", "PYTHON_WEBSERVER_INSTALL"),
+        ("Linux Native RT809 Programmer tool", "RT809_LINUX_INSTALL"),
     ]),
     ("Firmware Emulation", [
         ("Firmware Analysis Toolkit (FAT)", "FIRMWARE_ANALYSIS_TOOLKIT_INSTALL"),

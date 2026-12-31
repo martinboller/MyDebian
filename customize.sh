@@ -617,6 +617,53 @@ install_proprietary_filesystems() {
     /usr/bin/logger 'install_proprietary_filesystems() finished' -t 'Customizing Debian';
 }
 
+install_rt809h_linux() {
+    echo -e "\e[35m[*] install_rt809h_linux()\e[0m";
+    /usr/bin/logger 'install_rt809h_linux()' -t 'Customizing Debian';
+    
+    TEST_URL="debian.org";
+    check_connectivity_https;
+
+    cd "$SCRIPT_DIR";
+    API_URL="https://api.github.com/repos/Neofix-IT/rt809h-linux-app/releases/latest"
+    RELEASE_JSON=$(curl -fsSL -H "Accept: application/vnd.github+json" "$API_URL")
+
+    # Detect Debian/Ubuntu architecture if dpkg is available, otherwise default to amd64
+    ARCH="${ARCH:-$(command -v dpkg >/dev/null 2>&1 && dpkg --print-architecture || echo "amd64")}"
+
+    # Extract tag_name (e.g., "https://github.com/Neofix-IT/rt809h-linux-app/releases/download/v0.3.0/rt809h_0.3.0-1_amd64.deb") and normalize version
+    TAG_NAME=$(printf '%s\n' "$RELEASE_JSON" | grep -m 1 '"tag_name":' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')
+    RT_VERSION=$(printf '%s\n' "$TAG_NAME" | sed -E 's/^([Rr]t809[hH]?[-_]?|[Vv])+//')
+
+    # Extract the matching .deb asset download URL
+    DOWNLOAD_URL="https://github.com/Neofix-IT/rt809h-linux-app/releases/download/v$RT_VERSION/rt809h_$RT_VERSION-1_${ARCH}.deb"
+
+    if [ -z "$DOWNLOAD_URL" ]; then
+        echo -e "\e[31m[!]\t └─ Failed to find a rt809 (${ARCH}) .deb asset in the latest release metadata.\e[0m" >&2
+    fi
+
+    FILENAME=$(basename "$DOWNLOAD_URL")
+    PKG_NAME="${FILENAME%.deb}"
+
+    #echo -e "\e[35m[*]\t └─ Latest Tag:\t$TAG_NAME"
+    #echo -e "\e[35m[*]\t └─ Version:\t$SQ_VERSION"
+    #echo -e "\e[35m[*]\t └─ Asset File:\t$FILENAME"
+    #echo -e "\e[35m[*]\t └─ Download Link:\t$DOWNLOAD_URL"
+    #echo -e "\e[35m[*]\t └─ Package base:\t$PKG_NAME\e[0m"
+
+    wget $DOWNLOAD_URL;
+
+    TOOL_SOURCE="Downloaded Debian Package";
+    TOOL_INSTALL="$FILENAME";
+    echo -e "\e[35m[*]\t └─ installing $TOOL_INSTALL\e[0m";
+    check_apt_running;
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -y install $SCRIPT_DIR/$FILENAME > /dev/null 2>&1;
+    check_status_install;
+      
+    echo -e "\e[32m[+] install_rt809h_linux() finished\n\e[0m";
+    /usr/bin/logger 'install_rt809h_linux() finished' -t 'Customizing Debian';
+}
+
 install_open_jdk_jre() {
     echo -e "\e[32m[+] install_open_jdk_jre()\n\e[0m";
     /usr/bin/logger 'install_open_jdk_jre()' -t 'Customizing Debian';
@@ -881,19 +928,21 @@ install_networktools() {
     fi
 
     TOOL_INSTALL="Network Scan Tools";
+    TOOL_SOURCE="Debian Repository";
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";    
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install nmap ncat ngrep aircrack-ng socat netsniff-ng \
         tshark termshark tcpdump bpftrace > /dev/null 2>&1;
     check_status_install;
 
     TOOL_INSTALL="Networking Tools";
+    TOOL_SOURCE="Debian Repository";
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";    
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install iputils-arping iputils-tracepath arpwatch arpalert ethtool \
         whois dnsutils flent net-tools > /dev/null 2>&1;
     check_status_install;
     
-
     TOOL_INSTALL="FLExible Network Tester (FLENT)";
+    TOOL_SOURCE="Debian Repository";
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";    
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install flent > /dev/null 2>&1;
     check_status_install;
@@ -901,6 +950,7 @@ install_networktools() {
     create_desktop_file;
 
     TOOL_INSTALL="Network Engineering Tools";
+    TOOL_SOURCE="Debian Repository";
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";    
     echo 'iperf3  iperf3/start_daemon     boolean false' | sudo debconf-set-selections
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install iftop ipcalc-ng arp-scan fping lldpd iperf3 mtr-tiny \
@@ -908,24 +958,28 @@ install_networktools() {
     check_status_install;
 
     TOOL_INSTALL="Avahi (mDNS) Tools";
+    TOOL_SOURCE="Debian Repository";
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";    
     # Avahi Tools to verify test avahi (avoid mdns on corp)
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install avahi-utils mdns-scan > /dev/null 2>&1;
     check_status_install;
 
     TOOL_INSTALL="AirCrack-ng Tools";
+    TOOL_SOURCE="Debian Repository";
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";    
     # Aircrack Tools to test wireless
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install aircrack-ng airgraph-ng mdk4 wifite > /dev/null 2>&1;
     check_status_install;
 
     TOOL_INSTALL="Bettercap Tools";
+    TOOL_SOURCE="Debian Repository";
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";    
     # bettercap Tools
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install bettercap > /dev/null 2>&1;
     check_status_install;
 
     TOOL_INSTALL="TCPFLOW No X Dependencies";
+    TOOL_SOURCE="Debian Repository";
     echo -e "\e[35m[*]\t └─ Installing $TOOL_INSTALL\e[0m";    
     sudo DEBIAN_FRONTEND=noninteractive apt-get -y install tcpflow-nox > /dev/null 2>&1;
     check_status_install;
@@ -4034,6 +4088,11 @@ main() {
         # Note: depends on devtools being installed
         if [ "$HASHCAT_INSTALL" == "Yes" ]; then
            install_hashcat;
+        fi
+
+        # Installation of unofficial native Linux RT809H programmer software, with extended chip and protocol support
+        if [ "$RT809_LINUX_INSTALL" == "Yes" ]; then
+           install_rt809h_linux;
         fi
     
         # Microsoft Debian Packages repo
