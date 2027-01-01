@@ -2905,6 +2905,27 @@ __EOF__
     /usr/bin/logger 'auto_activate_venv() finished' -t 'Customizing Debian';
 }
 
+install_imsprog_flatpak() {
+    echo -e "\e[35m[*] install_imsprog_flatpak()\e[0m";
+    /usr/bin/logger 'install_imsprog_flatpak()' -t 'Customizing Debian';
+
+    # Check that flathub.org is reachable
+    TEST_URL="flathub.org";
+    check_connectivity_https;
+
+    # FP_DEVTOOLS_INSTALL
+    if [ "$FP_IMSPROG_INSTALL" == "Yes" ]; then
+        TOOL_INSTALL="IMSProg";
+        /usr/bin/logger 'installing Flatpak Devtools' -t 'Customizing Debian';
+        echo -e "\e[35m[*]\t └─ installing $TOOL_INSTALL\e[0m";
+        flatpak --assumeyes install flathub io.github.bigbigmdm.imsprog > /dev/null 2>&1;
+        check_fp_install;
+    fi
+
+    echo -e "\e[35m[*] install_imsprog_flatpak() finished\e[0m";
+    /usr/bin/logger 'install_imsprog_flatpak() finished' -t 'Customizing Debian';
+}
+
 install_utils_flatpak() {
     echo -e "\e[35m[*] install_utils_flatpak()\e[0m";
     /usr/bin/logger 'install_utils_flatpak()' -t 'Customizing Debian';
@@ -4093,6 +4114,11 @@ main() {
         # Installation of unofficial native Linux RT809H programmer software, with extended chip and protocol support
         if [ "$RT809_LINUX_INSTALL" == "Yes" ]; then
            install_rt809h_linux;
+        fi
+
+        # Installation of IMSProg
+        if [ "$FP_IMSPROG_INSTALL" == "Yes" ]; then
+           install_imsprog_flatpak;
         fi
     
         # Microsoft Debian Packages repo
