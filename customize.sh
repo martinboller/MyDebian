@@ -2914,13 +2914,11 @@ install_imsprog_flatpak() {
     check_connectivity_https;
 
     # FP_DEVTOOLS_INSTALL
-    if [ "$FP_IMSPROG_INSTALL" == "Yes" ]; then
-        TOOL_INSTALL="IMSProg";
-        /usr/bin/logger 'installing Flatpak Devtools' -t 'Customizing Debian';
-        echo -e "\e[35m[*]\t └─ installing $TOOL_INSTALL\e[0m";
-        flatpak --assumeyes install flathub io.github.bigbigmdm.imsprog > /dev/null 2>&1;
-        check_fp_install;
-    fi
+    TOOL_INSTALL="IMSProg";
+    /usr/bin/logger 'installing $TOOL_INSTALL' -t 'Customizing Debian';
+    echo -e "\e[35m[*]\t └─ installing $TOOL_INSTALL\e[0m";
+    flatpak --assumeyes install flathub io.github.bigbigmdm.imsprog > /dev/null 2>&1;
+    check_fp_install;
 
     echo -e "\e[35m[*] install_imsprog_flatpak() finished\e[0m";
     /usr/bin/logger 'install_imsprog_flatpak() finished' -t 'Customizing Debian';
